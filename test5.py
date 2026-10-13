@@ -23,3 +23,9 @@ m.sleep(1)
 
 a.goto(50, 50, 200)
 m.sleep(3)
+
+a.forward(100)
+m.sleep(3)
+
+
+

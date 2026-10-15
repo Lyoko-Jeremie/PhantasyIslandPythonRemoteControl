@@ -34,7 +34,7 @@ class RadioApi(ApiModule):
         })
 
     def getObjectPos(self, objectId: str) -> SendResult[dict]:
-        return self.send('radio.updateObjectPos', data={
+        return self.send('radio.getObjectPos', data={
             'objectId': objectId,
         }, post_processor=lambda d: d.get('position'))
 

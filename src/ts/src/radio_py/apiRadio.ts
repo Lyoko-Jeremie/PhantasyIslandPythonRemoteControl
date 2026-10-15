@@ -26,7 +26,7 @@ export class RadioApi extends ApiModule {
     }
 
     getObjectPos(objectId: string): SendResult<XYZ> {
-        return this.send('radio.updateObjectPos', {
+        return this.send('radio.getObjectPos', {
             objectId
         }, null, 3000, d => d.position);
     }

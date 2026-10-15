@@ -26,7 +26,7 @@ class RadioApi < ApiModule
   end
 
   def getObjectPos(objectId)
-    send('radio.updateObjectPos', { 'objectId' => objectId }, 
+    send('radio.getObjectPos', { 'objectId' => objectId },
          post_processor: ->(d) { d['position'] })
   end
 

@@ -37,7 +37,7 @@ class RadioApi extends ApiModule
 
     public function getObjectPos($objectId)
     {
-        return $this->send('radio.updateObjectPos', [ // Note: Python original uses updateObjectPos here too, might be a typo in original or intentional
+        return $this->send('radio.getObjectPos', [ // Note: Python original uses updateObjectPos here too, might be a typo in original or intentional
             'objectId' => $objectId,
         ], null, 3.0, function($d) {
             return $d['position'] ?? null;

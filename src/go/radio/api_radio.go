@@ -43,7 +43,7 @@ func (api *RadioApi) GetObjectPos(objectId string) interface{} {
 	data := map[string]interface{}{
 		"objectId": objectId,
 	}
-	return api.Send("radio.updateObjectPos", data, "", 3*time.Second, func(d map[string]interface{}) interface{} {
+	return api.Send("radio.getObjectPos", data, "", 3*time.Second, func(d map[string]interface{}) interface{} {
 		return d["position"]
 	})
 }

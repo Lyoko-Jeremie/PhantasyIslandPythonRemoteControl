@@ -37,7 +37,7 @@ function RadioApi:updateObjectPos(objectId, position)
 end
 
 function RadioApi:getObjectPos(objectId)
-    return self:send("radio.updateObjectPos", {
+    return self:send("radio.getObjectPos", {
         objectId = objectId
     }, nil, nil, function(d) return d.position end)
 end

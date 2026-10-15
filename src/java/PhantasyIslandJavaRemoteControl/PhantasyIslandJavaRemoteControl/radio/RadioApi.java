@@ -41,7 +41,7 @@ public class RadioApi extends ApiModule {
     public Object getObjectPos(String objectId) {
         Map<String, Object> data = new HashMap<>();
         data.put("objectId", objectId);
-        return send("radio.updateObjectPos", data, null, 3.0, d -> TypeDef.XYZ.fromArray(d.get("position")));
+        return send("radio.getObjectPos", data, null, 3.0, d -> TypeDef.XYZ.fromArray(d.get("position")));
     }
 
     public Object updateMeshRadioMaterial(String meshId, String materialId, Double thickness_m) {

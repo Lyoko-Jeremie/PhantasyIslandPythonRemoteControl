@@ -132,6 +132,12 @@ class ApiModule:
 
     __slots__ = ('_rm', 'send', '_now_mode')
 
+    #: 当前模式下的发送函数，由 :meth:`mode` 指向
+    #: ``_send_and_wait_sync`` / ``_send_and_wait_token`` / ``_send_and_wait_async``。
+    #: 三者签名不同（同步返回 T|None、token 返回 WaitToken、async 返回 Coroutine），
+    #: 故此处标注为 ``Any``；每个 API 方法自身仍声明精确的 ``SendResult[T]`` 返回值。
+    send: typing.Any
+
     def __init__(self, rm: 'RadioManager') -> None:
         self._rm = rm
         self._now_mode = 'sync'

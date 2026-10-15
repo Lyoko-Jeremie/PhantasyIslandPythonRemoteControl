@@ -7,7 +7,7 @@ Python 等价类型定义，对应 TypeScript TypeBox 定义的视图材质指�
 from __future__ import annotations
 
 import dataclasses
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Union
 
 
 # ---------------------------------------------------------------------------
@@ -292,6 +292,49 @@ def view_material_change_command_simple_from_dict(data: dict) -> ViewMaterialCha
     """从 dict 构造 ViewMaterialChangeCommandSimple，忽略未知字段。"""
     known_fields = {f.name for f in dataclasses.fields(ViewMaterialChangeCommandSimple)}
     return ViewMaterialChangeCommandSimple(**{k: v for k, v in data.items() if k in known_fields and v is not None})
+
+
+# ---------------------------------------------------------------------------
+# 发送前的归一化辅助
+#
+# socketio 使用标准 json 编码器，dataclass 实例无法直接序列化，
+# 因此发送前必须先经 to_dict() 转成 dict。
+# ---------------------------------------------------------------------------
+
+def view_material_change_command_to_dict(
+    command: Union[ViewMaterialChangeCommand, dict],
+) -> dict:
+    """
+    将 :class:`ViewMaterialChangeCommand` 或普通 dict 归一化为可直接发送的 dict。
+
+    :raises TypeError: 当类型不被支持时
+    """
+    if isinstance(command, ViewMaterialChangeCommand):
+        return command.to_dict()
+    if isinstance(command, dict):
+        return dict(command)
+    raise TypeError(
+        f"viewMaterialChangeCommand must be ViewMaterialChangeCommand or dict, "
+        f"got {type(command).__name__}"
+    )
+
+
+def view_material_change_command_simple_to_dict(
+    command: Union[ViewMaterialChangeCommandSimple, dict],
+) -> dict:
+    """
+    将 :class:`ViewMaterialChangeCommandSimple` 或普通 dict 归一化为可直接发送的 dict。
+
+    :raises TypeError: 当类型不被支持时
+    """
+    if isinstance(command, ViewMaterialChangeCommandSimple):
+        return command.to_dict()
+    if isinstance(command, dict):
+        return dict(command)
+    raise TypeError(
+        f"viewMaterialChangeCommandSimple must be ViewMaterialChangeCommandSimple or dict, "
+        f"got {type(command).__name__}"
+    )
 
 
 # ========================= 原始 TypeScript TypeBox 定义 =========================

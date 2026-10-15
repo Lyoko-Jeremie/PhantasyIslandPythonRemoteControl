@@ -14,6 +14,7 @@ from .api_scene import SceneApi
 from .api_fly import FlyApi
 from .api_radio import RadioApi
 from .api_restricted_area import RestrictedAreaApi
+from .api_vision_draw import VisionDrawApi
 
 
 class RadioManager:
@@ -28,14 +29,27 @@ class RadioManager:
     flyApi: FlyApi
     radioApi: RadioApi
     restrictedAreaApi: RestrictedAreaApi
+    visionDrawApi: VisionDrawApi
 
     # wait_cmd -> list[weakref.ref[WaitToken]]
     _pending_waiters: typing.Dict[str, typing.List[weakref.ReferenceType[WaitToken]]]
     _waiters_lock: threading.Lock
 
+    #: 最近一次生成的请求时间基 ID（用于保证单调递增，见 create_msg_timestamp_id）
+    _last_time_id: int
+
     def create_msg_timestamp_id(self):
         # a time base random number smaller than 52bt (JavaScript Number.MAX_SAFE_INTEGER)
-        return math.floor(time.time() * 1000 * 100)
+        #
+        # 注意：time.time() 在部分平台（如 Windows）只有毫秒级精度，乘 1e5 后
+        # 同一毫秒内的多次调用会得到相同的 ID，导致后发请求被先发请求的响应
+        # 误唤醒（或永远等不到自己的响应）。故此处保证 ID 严格单调递增。
+        with self._waiters_lock:
+            time_base_id = math.floor(time.time() * 1000 * 100)
+            if time_base_id <= self._last_time_id:
+                time_base_id = self._last_time_id + 1
+            self._last_time_id = time_base_id
+        return time_base_id
         # return math.floor(time.time() * 1000 * 100) % 100000000000000
 
     def __init__(self):
@@ -44,6 +58,7 @@ class RadioManager:
         self.scene_is_init = False
         self._pending_waiters = {}
         self._waiters_lock = threading.Lock()
+        self._last_time_id = 0
 
         # 初始化 Sub-API 模块
         self.debugApi = DebugApi(self)
@@ -51,6 +66,7 @@ class RadioManager:
         self.flyApi = FlyApi(self)
         self.radioApi = RadioApi(self)
         self.restrictedAreaApi = RestrictedAreaApi(self)
+        self.visionDrawApi = VisionDrawApi(self)
         pass
 
     def connect(self, url='http://127.0.0.1:60002', namespace='/UserSide'):
@@ -109,7 +125,7 @@ class RadioManager:
     # ---- 请求-响应: 核心 ----
 
     def _send_with_token(self, cmd: str, data: tuple = None,
-                         wait_cmd: str = None,
+                         wait_cmd: typing.Union[str, typing.Sequence[str]] = None,
                          post_processor: typing.Callable[[dict], typing.Any] = None, ) -> WaitToken:
         """
         发送命令并返回一个 WaitToken，调用方自行决定如何等待。
@@ -119,24 +135,34 @@ class RadioManager:
 
         :param cmd:      要发送的命令
         :param data:     附加数据
-        :param wait_cmd: 期望的响应命令名，默认等同于 cmd
+        :param wait_cmd: 期望的响应命令名，默认等同于 cmd。
+                         也可传入多个候选命令名（如 ``scene.getInitState`` 的服务端响应
+                         cmd 为 ``sceneIsInit`` / ``sceneNotInit`` 二者之一），
+                         任一候选 cmd 的响应都会唤醒同一个令牌
         :return:         WaitToken 实例
         """
         if wait_cmd is None:
-            wait_cmd = cmd
-            pass
+            wait_cmds: typing.List[str] = [cmd]
+        elif isinstance(wait_cmd, str):
+            wait_cmds = [wait_cmd]
+        else:
+            wait_cmds = list(wait_cmd)
+        if not wait_cmds:
+            wait_cmds = [cmd]
 
         time_base_id = self.create_msg_timestamp_id()
 
-        token = WaitToken(wait_cmd, time_base_id)
+        token = WaitToken(wait_cmds[0], time_base_id)
 
         if post_processor is not None:
             token.set_post_processor(post_processor)
 
         # 注册弱引用（先注册再发送，避免响应在注册前到达）
+        # 多个候选 cmd 共享同一个 token，因此需要在每个 cmd 下都登记一份引用
         ref = weakref.ref(token)
         with self._waiters_lock:
-            self._pending_waiters.setdefault(wait_cmd, []).append(ref)
+            for wait_cmd_name in wait_cmds:
+                self._pending_waiters.setdefault(wait_cmd_name, []).append(ref)
 
         msg = {
             'timestampIdPython': time_base_id,
@@ -154,7 +180,7 @@ class RadioManager:
     # ---- 请求-响应: 便捷方法 ----
 
     def _send_and_wait_sync(self, cmd: str, data: tuple = None,
-                            wait_cmd: str = None,
+                            wait_cmd: typing.Union[str, typing.Sequence[str]] = None,
                             timeout: float = 3.0,
                             post_processor: typing.Callable[[dict], typing.Any] = None,
                             ) -> typing.Optional[dict]:
@@ -167,7 +193,7 @@ class RadioManager:
         return token.wait(timeout=timeout)
 
     def _send_and_wait_token(self, cmd: str, data: tuple = None,
-                             wait_cmd: str = None,
+                             wait_cmd: typing.Union[str, typing.Sequence[str]] = None,
                              post_processor: typing.Callable[[dict], typing.Any] = None,
                              ) -> WaitToken:
         """
@@ -179,7 +205,7 @@ class RadioManager:
         return token
 
     async def _send_and_wait_async(self, cmd: str, data: tuple = None,
-                                   wait_cmd: str = None,
+                                   wait_cmd: typing.Union[str, typing.Sequence[str]] = None,
                                    timeout: float = 3.0,
                                    post_processor: typing.Callable[[dict], typing.Any] = None,
                                    ) -> typing.Optional[dict]:
@@ -251,6 +277,10 @@ class RadioManager:
                 self._on_scene_init(data)
             case 'sceneIsInit':
                 self._on_scene_init(data)
+            case 'controlContinueService.StateChange':
+                # 连续控制服务的启停广播：本库不实现 controlContinueService 这一组 API，
+                # 这里静默忽略，避免刷 "unknown cmd" 日志
+                pass
             case _:
                 print(f'[RadioManager] unknown cmd: {cmd}, data: {data}')
 

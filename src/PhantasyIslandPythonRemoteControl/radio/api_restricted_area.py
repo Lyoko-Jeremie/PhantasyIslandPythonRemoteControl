@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 import typing
 
 from .api_module import ApiModule, SendResult
 
-from .type_def import XYZ
+from .type_def import XYZ, xyz_from_list
 
 # ---------------------------------------------------------------------------
 # 类型定义
@@ -25,6 +26,92 @@ QuaternionLike = typing.Tuple[float, float, float, float]
 
 #: 旋转参数，可以是欧拉角或四元数
 RotationLike = typing.Union[EulerLike, QuaternionLike]
+
+#: 禁区形状类型
+RestrictedAreaType = typing.Literal['sphere', 'cube', 'cone']
+
+
+@dataclasses.dataclass
+class RestrictedAreaData:
+    """
+    无线电禁区数据，对应 TypeScript 的 ``RestrictedAreaData``。
+
+    ``createSphereArea`` / ``createCubeArea`` / ``createConeArea`` 的返回值，
+    以及 ``getAllRadioRestrictedArea`` / ``getRadioRestrictedAreaById`` 的元素类型。
+    """
+
+    id: str
+    """禁区唯一标识"""
+
+    name: str
+    """禁区名称"""
+
+    type: str
+    """禁区形状，取值见 :data:`RestrictedAreaType`"""
+
+    enabled: bool
+    """是否启用"""
+
+    position: XYZ
+    """中心点坐标 ``(x, y, z)``"""
+
+    rotation: RotationLike
+    """旋转，欧拉角 ``(x, y, z, order)`` 或四元数 ``(x, y, z, w)``"""
+
+    radius: typing.Optional[float] = None
+    """球半径（``type='sphere'``）"""
+
+    size: typing.Optional[XYZ] = None
+    """立方体尺寸 ``(x, y, z)``（``type='cube'``）"""
+
+    coneHeight: typing.Optional[float] = None
+    """圆锥高度（``type='cone'``）"""
+
+    coneAngle: typing.Optional[float] = None
+    """圆锥半顶角（弧度）（``type='cone'``）"""
+
+    def to_dict(self) -> dict:
+        """转换为 dict，自动过滤值为 ``None`` 的字段。"""
+        result: dict = {
+            'id': self.id,
+            'name': self.name,
+            'type': self.type,
+            'enabled': self.enabled,
+            'position': list(self.position),
+            'rotation': list(self.rotation),
+        }
+        if self.radius is not None:
+            result['radius'] = self.radius
+        if self.size is not None:
+            result['size'] = list(self.size)
+        if self.coneHeight is not None:
+            result['coneHeight'] = self.coneHeight
+        if self.coneAngle is not None:
+            result['coneAngle'] = self.coneAngle
+        return result
+
+
+def restricted_area_data_from_dict(data: dict) -> RestrictedAreaData:
+    """从 dict 构造 :class:`RestrictedAreaData`。"""
+    rotation = data.get('rotation')
+    size = data.get('size')
+    return RestrictedAreaData(
+        id=str(data.get('id')),
+        name=str(data.get('name')),
+        type=str(data.get('type')),
+        enabled=bool(data.get('enabled', False)),
+        position=xyz_from_list(data.get('position') or (0.0, 0.0, 0.0)),
+        rotation=tuple(rotation) if rotation is not None else (0.0, 0.0, 0.0, 'XYZ'),
+        radius=None if data.get('radius') is None else float(data['radius']),
+        size=None if size is None else xyz_from_list(size),
+        coneHeight=None if data.get('coneHeight') is None else float(data['coneHeight']),
+        coneAngle=None if data.get('coneAngle') is None else float(data['coneAngle']),
+    )
+
+
+def restricted_area_data_list_from_dict(data) -> typing.List[RestrictedAreaData]:
+    """将禁区列表转为 :class:`RestrictedAreaData` 列表。"""
+    return [restricted_area_data_from_dict(item) for item in (data or [])]
 
 
 class RestrictedAreaApi(ApiModule):

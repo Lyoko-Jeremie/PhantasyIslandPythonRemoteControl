@@ -1,4 +1,6 @@
 import concurrent.futures
+import typing
+
 from .airplane_core import AirplaneCore
 from .http_layer import send_cmd, send_cmd_volatile
 
@@ -38,7 +40,7 @@ class AirplaneController(AirplaneCore):
                 self._send_cmd_fn = self._send_cmd_future_volatile
             else:
                 self._send_cmd_fn = self._send_cmd_future
-    
+
     def _send_cmd_future_volatile(self, s):
         return self._executor.submit(send_cmd_volatile, s)
 
@@ -71,6 +73,12 @@ class AirplaneController(AirplaneCore):
             except:
                 raise e
 
+    def makeSpeedString(self, speed: typing.Optional[int]):
+        if speed is None:
+            return ""
+        else:
+            return f" {speed}"
+
     def mode(self, mode: int):
         """
         控制无人机飞行模式
@@ -81,39 +89,40 @@ class AirplaneController(AirplaneCore):
         self.airplane_mode(mode)
         pass
 
-    def takeoff(self, high: int):
+    def takeoff(self, high: int, speed: typing.Optional[int]):
         """
         控制无人机起飞
         :param high: 起飞到指定高度
         :return:
         """
-        return self._send_cmd(f"takeoff {high}")
+        return self._send_cmd(f"takeoff {high}" + self.makeSpeedString(speed))
 
-    def land(self):
+    def land(self, speed: typing.Optional[int]):
         """
         控制无人机降落
         """
-        return self._send_cmd(f"land")
+        return self._send_cmd(f"land" + self.makeSpeedString(speed))
 
     def emergency(self):
         """停桨"""
         return self._send_cmd(f"emergency")
 
-    def up(self, distance: int):
+    def up(self, distance: int, speed: typing.Optional[int]):
         """
         向上移动
+        :param speed:
         :param distance:移动距离（厘米）
         """
-        return self._send_cmd(f"up {distance}")
+        return self._send_cmd(f"up {distance}" + self.makeSpeedString(speed))
 
-    def down(self, distance: int):
+    def down(self, distance: int, speed: typing.Optional[int]):
         """
         向下移动
         :param distance:移动距离（厘米）
         """
-        return self._send_cmd(f"down {distance}")
+        return self._send_cmd(f"down {distance}" + self.makeSpeedString(speed))
 
-    def forward(self, distance: int):
+    def forward(self, distance: int, speed: typing.Optional[int]):
         """
         The forward function moves the drone forward by a specified distance (meters).
 
@@ -125,37 +134,37 @@ class AirplaneController(AirplaneCore):
         :return: The string &quot;ok&quot; if the command was successful
         :doc-author: Jeremie
         """
-        return self._send_cmd(f"forward {distance}")
+        return self._send_cmd(f"forward {distance}" + self.makeSpeedString(speed))
 
-    def back(self, distance: int):
+    def back(self, distance: int, speed: typing.Optional[int]):
         """
         向后移动
         :param distance:移动距离（厘米）
         """
-        return self._send_cmd(f"back {distance}")
+        return self._send_cmd(f"back {distance}" + self.makeSpeedString(speed))
 
-    def left(self, distance: int):
+    def left(self, distance: int, speed: typing.Optional[int]):
         """
         向左移动
         :param distance:移动距离（厘米）
         """
-        return self._send_cmd(f"left {distance}")
+        return self._send_cmd(f"left {distance}" + self.makeSpeedString(speed))
 
-    def right(self, distance: int):
+    def right(self, distance: int, speed: typing.Optional[int]):
         """
         向右移动
         :param distance:移动距离（厘米）
         """
-        return self._send_cmd(f"right {distance}")
+        return self._send_cmd(f"right {distance}" + self.makeSpeedString(speed))
 
-    def goto(self, x: int, y: int, h: int):
+    def goto(self, x: int, y: int, h: int, speed: typing.Optional[int]):
         """
         控制无人机到达指定位置
         :param x: x轴方向位置（厘米）
         :param y: y轴方向位置（厘米）
         :param h: 高度（厘米）
         """
-        return self._send_cmd(f"goto {x} {y} {h}")
+        return self._send_cmd(f"goto {x} {y} {h}" + self.makeSpeedString(speed))
 
     def flip(self, direction: str):
         """
@@ -188,34 +197,34 @@ class AirplaneController(AirplaneCore):
         self.flip("r")
         pass
 
-    def rotate(self, degree: int):
+    def rotate(self, degree: int, speed: typing.Optional[int]):
         """
         控制无人机旋转
         :param degree: 自转方向和角度（正数顺时针，负数逆时针，单位为度数）
         """
-        return self._send_cmd(f"rotate {degree}")
+        return self._send_cmd(f"rotate {degree}" + self.makeSpeedString(speed))
 
-    def cw(self, degree: int):
+    def cw(self, degree: int, speed: typing.Optional[int]):
         """
         控制无人机顺时针自转
         :param degree: 自转角度度数
         """
-        return self._send_cmd(f"cw {degree}")
+        return self._send_cmd(f"cw {degree}" + self.makeSpeedString(speed))
 
-    def ccw(self, degree: int):
+    def ccw(self, degree: int, speed: typing.Optional[int]):
         """
         控制无人机逆时针自转
         :param degree: 自转角度度数
         """
-        return self._send_cmd(f"ccw {degree}")
+        return self._send_cmd(f"ccw {degree}" + self.makeSpeedString(speed))
 
-    def high(self, high: int):
+    def high(self, high: int, speed: typing.Optional[int]):
         """
         控制无人机飞行高度
         :param high: 飞行到指定高度
         :return:
         """
-        return self._send_cmd(f"high {high}")
+        return self._send_cmd(f"high {high}" + self.makeSpeedString(speed))
 
     def speed(self, speed: int):
         """

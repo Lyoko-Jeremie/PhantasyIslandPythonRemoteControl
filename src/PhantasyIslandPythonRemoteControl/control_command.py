@@ -73,7 +73,7 @@ class AirplaneController(AirplaneCore):
             except:
                 raise e
 
-    def makeSpeedString(self, speed: typing.Optional[int]):
+    def make_speed_string(self, speed: typing.Optional[int] = None):
         if speed is None:
             return ""
         else:
@@ -89,82 +89,89 @@ class AirplaneController(AirplaneCore):
         self.airplane_mode(mode)
         pass
 
-    def takeoff(self, high: int, speed: typing.Optional[int]):
+    def takeoff(self, high: int, speed: typing.Optional[int] = None):
         """
         控制无人机起飞
         :param high: 起飞到指定高度
+        :param speed:
         :return:
         """
-        return self._send_cmd(f"takeoff {high}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"takeoff {high}" + self.make_speed_string(speed))
 
-    def land(self, speed: typing.Optional[int]):
+    def land(self, speed: typing.Optional[int] = None):
         """
         控制无人机降落
         """
-        return self._send_cmd(f"land" + self.makeSpeedString(speed))
+        return self._send_cmd(f"land" + self.make_speed_string(speed))
 
     def emergency(self):
         """停桨"""
         return self._send_cmd(f"emergency")
 
-    def up(self, distance: int, speed: typing.Optional[int]):
+    def up(self, distance: int, speed: typing.Optional[int] = None):
         """
         向上移动
-        :param speed:
         :param distance:移动距离（厘米）
+        :param speed:
         """
-        return self._send_cmd(f"up {distance}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"up {distance}" + self.make_speed_string(speed))
 
-    def down(self, distance: int, speed: typing.Optional[int]):
+    def down(self, distance: int, speed: typing.Optional[int] = None):
         """
         向下移动
         :param distance:移动距离（厘米）
+        :param speed:
         """
-        return self._send_cmd(f"down {distance}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"down {distance}" + self.make_speed_string(speed))
 
-    def forward(self, distance: int, speed: typing.Optional[int]):
+    def forward(self, distance: int, speed: typing.Optional[int] = None):
         """
         The forward function moves the drone forward by a specified distance (meters).
 
         向前移动
         :param distance:移动距离（厘米）
+        :param speed:
 
         :param self: Access variables that belongs to the class
         :param distance:int: Specify the distance to move
         :return: The string &quot;ok&quot; if the command was successful
         :doc-author: Jeremie
         """
-        return self._send_cmd(f"forward {distance}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"forward {distance}" + self.make_speed_string(speed))
 
-    def back(self, distance: int, speed: typing.Optional[int]):
+    def back(self, distance: int, speed: typing.Optional[int] = None):
         """
         向后移动
         :param distance:移动距离（厘米）
+        :param speed:
         """
-        return self._send_cmd(f"back {distance}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"back {distance}" + self.make_speed_string(speed))
 
-    def left(self, distance: int, speed: typing.Optional[int]):
+    def left(self, distance: int, speed: typing.Optional[int] = None):
         """
         向左移动
         :param distance:移动距离（厘米）
+        :param speed:
         """
-        return self._send_cmd(f"left {distance}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"left {distance}" + self.make_speed_string(speed))
 
-    def right(self, distance: int, speed: typing.Optional[int]):
+    def right(self, distance: int, speed: typing.Optional[int] = None):
         """
         向右移动
         :param distance:移动距离（厘米）
+        :param speed:
         """
-        return self._send_cmd(f"right {distance}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"right {distance}" + self.make_speed_string(speed))
 
-    def goto(self, x: int, y: int, h: int, speed: typing.Optional[int]):
+    def goto(self, x: int, y: int, h: int, speed: typing.Optional[int] = None):
         """
         控制无人机到达指定位置
         :param x: x轴方向位置（厘米）
         :param y: y轴方向位置（厘米）
         :param h: 高度（厘米）
+        :param speed:
         """
-        return self._send_cmd(f"goto {x} {y} {h}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"goto {x} {y} {h}" + self.make_speed_string(speed))
 
     def flip(self, direction: str):
         """
@@ -197,34 +204,38 @@ class AirplaneController(AirplaneCore):
         self.flip("r")
         pass
 
-    def rotate(self, degree: int, speed: typing.Optional[int]):
+    def rotate(self, degree: int, speed: typing.Optional[int] = None):
         """
         控制无人机旋转
         :param degree: 自转方向和角度（正数顺时针，负数逆时针，单位为度数）
+        :param speed:
         """
-        return self._send_cmd(f"rotate {degree}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"rotate {degree}" + self.make_speed_string(speed))
 
-    def cw(self, degree: int, speed: typing.Optional[int]):
+    def cw(self, degree: int, speed: typing.Optional[int] = None):
         """
         控制无人机顺时针自转
         :param degree: 自转角度度数
+        :param speed:
         """
-        return self._send_cmd(f"cw {degree}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"cw {degree}" + self.make_speed_string(speed))
 
-    def ccw(self, degree: int, speed: typing.Optional[int]):
+    def ccw(self, degree: int, speed: typing.Optional[int] = None):
         """
         控制无人机逆时针自转
         :param degree: 自转角度度数
+        :param speed:
         """
-        return self._send_cmd(f"ccw {degree}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"ccw {degree}" + self.make_speed_string(speed))
 
-    def high(self, high: int, speed: typing.Optional[int]):
+    def high(self, high: int, speed: typing.Optional[int] = None):
         """
         控制无人机飞行高度
         :param high: 飞行到指定高度
+        :param speed:
         :return:
         """
-        return self._send_cmd(f"high {high}" + self.makeSpeedString(speed))
+        return self._send_cmd(f"high {high}" + self.make_speed_string(speed))
 
     def speed(self, speed: int):
         """

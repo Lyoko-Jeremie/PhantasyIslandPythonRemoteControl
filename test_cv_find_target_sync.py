@@ -1,3 +1,5 @@
+import time
+
 import cv2
 import numpy as np
 
@@ -33,6 +35,11 @@ CENTER_X_MAX = IMAGE_SIZE_X // 2 + 20
 # 控制步长
 MOVE_STEP = 5                  # 前后左右移动的步长
 ROTATE_STEP = 1                # 旋转的步长
+
+# 命令执行间隔（秒）
+# 飞行设计上支持随时被新指令打断，因此每条运动指令下发后需留出执行时间，
+# 否则下一帧的新指令会立刻中断上一条动作，导致飞机几乎不移动。
+COMMAND_INTERVAL = 0.3
 # ===============================================
 
 
@@ -242,17 +249,31 @@ def main():
                 # 状态机逻辑：
                 # 1. 如果找不到目标 (count <= 0)，执行旋转搜索
                 hor_flag = control_rotate(a, count)
-                
+
                 if not hor_flag:
                     # 2. 如果找到了目标，先调整垂直高度（对准垂直中心）
                     ver_flag = control_hor(a, count, br_t)
+                    if ver_flag:
+                        # 已下发 up/down，先等待动作执行完再发下一条
+                        m.flush()
+                        time.sleep(COMMAND_INTERVAL)
+
                     # 3. 接着调整水平位置（对准水平中心）
                     forward_flag = control_ver(a, count, br_t)
-                    
-                    # 4. 如果高度和水平位置都已基本对齐，则控制无人机向前飞行靠近目标
-                    if (not forward_flag) or (not forward_flag):
+                    if forward_flag:
+                        # 已下发 left/right，先等待动作执行完再发下一条
+                        m.flush()
+                        time.sleep(COMMAND_INTERVAL)
+
+                    # 4. 如果水平位置已基本对齐，则控制无人机向前飞行靠近目标
+                    # 原条件 `(not forward_flag) or (not forward_flag)` 为重复书写，此处去重。
+                    # 若需要高度也精确对准后才前进，可改为：
+                    # if (not ver_flag) and (not forward_flag):
+                    if not forward_flag:
                         final_flag = control_forward(a, count)
                 m.flush()
+                # 每轮留出固定执行时间，避免下一轮新指令立刻打断本轮动作
+                time.sleep(COMMAND_INTERVAL)
             pass
         else:
             print(f'port {port} get error')
